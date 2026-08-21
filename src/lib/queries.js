@@ -254,9 +254,33 @@ export async function getDashboardData({ userId, sheetSlug, now = new Date() }) 
     .filter((p) => !p.state?.firstSolvedAt)
     .slice(0, 5);
 
+  // Recent captures close the loop. Without them a solve vanishes into the
+  // database and the user has no confirmation the extension is working — which
+  // is exactly the reassurance spec 3.1 and 9.3 both ask for.
+  const recent = await db
+    .select({ attempt: attempts, problem: problems, state: problemStates })
+    .from(attempts)
+    .innerJoin(problems, eq(problems.slug, attempts.problemSlug))
+    .leftJoin(
+      problemStates,
+      and(
+        eq(problemStates.problemSlug, attempts.problemSlug),
+        eq(problemStates.userId, userId)
+      )
+    )
+    .where(
+      and(
+        eq(attempts.userId, userId),
+        gte(attempts.submittedAt, new Date(now.getTime() - 2 * 86_400_000))
+      )
+    )
+    .orderBy(desc(attempts.submittedAt))
+    .limit(5);
+
   return {
     due,
     upNext,
+    recent,
     meanRetention,
     trackedCount: tracked.length,
     reviewsLast7Days: recentReviews.length,

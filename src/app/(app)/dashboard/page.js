@@ -19,8 +19,15 @@ export default async function DashboardPage() {
     getPatternMap(),
   ]);
 
-  const { due, upNext, meanRetention, trackedCount, reviewsLast7Days, dueMinutes } =
-    data;
+  const {
+    due,
+    upNext,
+    recent,
+    meanRetention,
+    trackedCount,
+    reviewsLast7Days,
+    dueMinutes,
+  } = data;
   const overBudget = dueMinutes > capacity * 2;
 
   return (
@@ -65,6 +72,56 @@ export default async function DashboardPage() {
             to being forgotten.
           </p>
         </div>
+      ) : null}
+
+      {/* --------------------------------------------- just captured (transient) */}
+      {recent.length > 0 ? (
+        <section>
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="text-sm font-semibold tracking-tight">
+              Just captured
+            </h2>
+            <span className="text-[12px] text-fg-dim">last 48 hours</span>
+          </div>
+          <div className="lc-card divide-y divide-line-soft/60">
+            {recent.map(({ attempt, problem, state }) => (
+              <div key={attempt.id} className="px-4 py-3">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <Link
+                    href={`/problems/${problem.slug}`}
+                    className="text-sm font-medium transition-colors hover:text-brand"
+                  >
+                    {problem.title}
+                  </Link>
+                  {attempt.derivedGrade ? (
+                    <GradePill grade={attempt.derivedGrade} />
+                  ) : null}
+                  {attempt.source !== 'extension' ? (
+                    <span className="rounded-full bg-surface-3 px-2 py-0.5 font-mono text-[10px] text-fg-dim">
+                      self-reported
+                    </span>
+                  ) : null}
+                  <span className="ml-auto font-mono text-[12px] text-fg-dim">
+                    {relativeTime(attempt.submittedAt)}
+                  </span>
+                </div>
+                <p className="mt-1 text-[12px] leading-relaxed text-fg-dim">
+                  {attempt.gradeReason}
+                  {state?.dueAt ? (
+                    <>
+                      {' '}
+                      Next review{' '}
+                      <span className="font-mono text-fg-muted">
+                        {new Date(state.dueAt).toLocaleDateString()}
+                      </span>
+                      .
+                    </>
+                  ) : null}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
       ) : null}
 
       {/* -------------------------------------------------------- A: revision */}
@@ -192,6 +249,33 @@ export default async function DashboardPage() {
       </section>
     </div>
   );
+}
+
+const GRADE_STYLES = {
+  again: 'bg-hard/15 text-hard',
+  hard: 'bg-medium/15 text-medium',
+  good: 'bg-easy/15 text-easy',
+  easy: 'bg-brand/15 text-brand',
+};
+
+function GradePill({ grade }) {
+  return (
+    <span
+      className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${GRADE_STYLES[grade] ?? 'bg-surface-3 text-fg-dim'}`}
+    >
+      {grade}
+    </span>
+  );
+}
+
+function relativeTime(value) {
+  const diffMs = Date.now() - new Date(value).getTime();
+  const minutes = Math.round(diffMs / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.round(hours / 24)}d ago`;
 }
 
 function Metric({ label, value, sub, accent, warn }) {

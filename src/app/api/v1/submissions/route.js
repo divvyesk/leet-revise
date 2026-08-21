@@ -133,6 +133,13 @@ export async function POST(request) {
     baselineMinutes: difficulty ? (baselines.get(difficulty) ?? null) : null,
   });
 
+  // Recorded on the attempt itself: review_logs covers reviews only, so a first
+  // solve would otherwise leave no trace of how it was graded.
+  await db
+    .update(attempts)
+    .set({ derivedGrade: grade, gradeReason: reason })
+    .where(eq(attempts.id, attemptId));
+
   const confidence = confidenceFor({ source: 'extension' });
   const next = applyReview({
     row: existing,

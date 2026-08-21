@@ -63,6 +63,11 @@ export async function logManualSolve(_prevState, formData) {
       submittedAt,
       source: 'manual',
       selfReportedGrade: data.grade,
+      // With no telemetry to derive from, what the user reported *is* the
+      // grade — recorded in both columns so the two paths read alike, with
+      // `source` remaining the thing that says how much to trust it.
+      derivedGrade: data.grade,
+      gradeReason: 'Self-reported.',
       externalUrl: data.externalUrl || null,
       telemetryJson: {
         self_reported: true,

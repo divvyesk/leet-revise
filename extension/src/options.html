@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>leetrevise — setup</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>leet<span class="brand">revise</span></h1>
+
+      <section class="card">
+        <h2>What this extension collects</h2>
+        <p class="muted">
+          Read this before linking. It is the whole of what leaves your browser.
+        </p>
+        <ul class="list">
+          <li><strong>The code you submit</strong>, when a submission is accepted.</li>
+          <li><strong>Which problem</strong> it was, the language, runtime and memory.</li>
+          <li><strong>When</strong> you submitted it.</li>
+          <li>
+            <strong>How you solved it</strong> — how long the attempt took, how
+            many submissions failed first, how many hints you opened, and whether
+            you opened the editorial, the solutions tab, or your own earlier
+            submission.
+          </li>
+        </ul>
+        <p class="muted">
+          That last group is the point of the product: it is what lets a grade be
+          computed from what actually happened instead of asking you how it went.
+          Nothing is collected on pages other than LeetCode problem pages, and
+          your LeetCode credentials are never read, stored, or transmitted.
+        </p>
+
+        <label class="check">
+          <input type="checkbox" id="consent" />
+          <span>I understand and agree to this data being sent to my leetrevise account.</span>
+        </label>
+        <p id="consent-state" class="status"></p>
+      </section>
+
+      <section class="card">
+        <h2>Link your account</h2>
+        <p class="muted">
+          Generate a token in leetrevise under <em>Settings → Extension
+          connection</em>, then paste it here.
+        </p>
+
+        <label class="field">
+          <span>Server</span>
+          <input id="apiBase" type="url" placeholder="http://localhost:3000" />
+        </label>
+
+        <label class="field">
+          <span>Token</span>
+          <input id="token" type="password" placeholder="lrv_…" autocomplete="off" />
+        </label>
+
+        <div class="row">
+          <button id="save" class="btn primary">Save and verify</button>
+          <button id="unlink" class="btn ghost">Unlink</button>
+        </div>
+        <p id="save-state" class="status"></p>
+      </section>
+
+      <section class="card">
+        <h2>Pending submissions</h2>
+        <p class="muted">
+          Anything that could not be delivered is kept here and retried. Nothing
+          is dropped because the server was down.
+        </p>
+        <p id="queue-state" class="status"></p>
+        <button id="retry" class="btn ghost">Retry now</button>
+      </section>
+
+      <section class="card">
+        <h2>Diagnostics</h2>
+        <p class="muted">
+          Logs every submission-related request LeetCode makes to the page
+          console, so a capture failure can be diagnosed instead of guessed at.
+          Reload the LeetCode tab after changing this.
+        </p>
+        <label class="check">
+          <input type="checkbox" id="debug" />
+          <span>Log capture activity to the LeetCode page console</span>
+        </label>
+        <p id="debug-state" class="status"></p>
+
+        <hr style="border:0;border-top:1px solid #3e3e3e;margin:16px 0" />
+
+        <p class="muted">
+          Open a LeetCode problem in another tab, then run this. It reports
+          whether the extension can reach that page at all.
+        </p>
+        <button id="selftest" class="btn ghost">Run self-test</button>
+        <pre id="selftest-out" class="status" style="white-space:pre-wrap"></pre>
+      </section>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

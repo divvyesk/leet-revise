@@ -199,6 +199,11 @@ export const attempts = pgTable(
     telemetryJson: jsonb('telemetry_json'),
     source: attemptSourceEnum('source').notNull(),
     selfReportedGrade: gradeEnum('self_reported_grade'),
+    // The grade this attempt actually produced. review_logs only records
+    // *reviews*, so without this the grade derived for a first solve would be
+    // computed, applied to the schedule, and then lost.
+    derivedGrade: gradeEnum('derived_grade'),
+    gradeReason: text('grade_reason'),
     externalUrl: text('external_url'),
     supersededByAttemptId: text('superseded_by_attempt_id'),
     createdAt: timestamp('created_at', { withTimezone: true })

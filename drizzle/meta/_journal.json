@@ -8,6 +8,13 @@
       "when": 1787291927350,
       "tag": "0000_watery_doctor_spectrum",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1787312153309,
+      "tag": "0001_slippery_meteorite",
+      "breakpoints": true
     }
   ]
 }
