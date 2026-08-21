@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { signOutAction } from '@/lib/actions/auth';
 
 const LINKS = [
@@ -36,9 +37,11 @@ export default function TopNav({ user }) {
           </Link>
 
           {user?.image ? (
-            <img
+            <Image
               src={user.image}
               alt=""
+              width={32}
+              height={32}
               className="h-8 w-8 rounded-full border border-line"
             />
           ) : (
