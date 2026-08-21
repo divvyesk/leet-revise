@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import {
   attempts,
@@ -6,8 +6,10 @@ import {
   patterns,
   problems,
   problemStates,
+  reviewLogs,
   sheets,
 } from '@/db/schema';
+import { retrievability } from '@/lib/fsrs';
 
 export const DEFAULT_SHEET = 'neetcode-150';
 
@@ -160,6 +162,109 @@ export async function getPatternCoverage(userId) {
       { total: Number(r.total), solved: Number(r.solved) },
     ])
   );
+}
+
+/**
+ * The user's own median solve time per difficulty, in minutes — the "baseline"
+ * that grade derivation compares against (spec 5.2).
+ *
+ * Deliberately their own history rather than a global average: "fast" only
+ * means anything relative to how this person normally works. Requires at least
+ * MIN_BASELINE_SAMPLES solves before a difficulty gets a baseline at all, since
+ * a median of one is just that one solve.
+ */
+const MIN_BASELINE_SAMPLES = 3;
+
+export async function getSolveBaselines(userId) {
+  const result = await db.execute(sql`
+    select
+      p.difficulty,
+      percentile_cont(0.5) within group (
+        order by extract(
+          epoch from (
+            a.submitted_at - (a.telemetry_json->>'session_started_at')::timestamptz
+          )
+        ) / 60.0
+      ) as median_minutes,
+      count(*)::int as n
+    from attempts a
+    join problems p on p.slug = a.problem_slug
+    where a.user_id = ${userId}
+      and a.status = 'Accepted'
+      and a.telemetry_json->>'session_started_at' is not null
+    group by p.difficulty
+  `);
+
+  const map = new Map();
+  for (const row of result.rows ?? result) {
+    if (Number(row.n) >= MIN_BASELINE_SAMPLES && row.median_minutes != null) {
+      map.set(row.difficulty, Number(row.median_minutes));
+    }
+  }
+  return map;
+}
+
+/**
+ * Everything the daily home screen needs, in one pass.
+ *
+ * Phase 1 schedules problems directly. When state migrates to patterns the due
+ * list becomes a *candidate* set that the capacity-constrained selector filters
+ * (spec 5.3) — the shape of what this returns is meant to survive that.
+ */
+export async function getDashboardData({ userId, sheetSlug, now = new Date() }) {
+  const [dueRows, sheetData, recentReviews] = await Promise.all([
+    db
+      .select({ problem: problems, state: problemStates })
+      .from(problemStates)
+      .innerJoin(problems, eq(problems.slug, problemStates.problemSlug))
+      .where(eq(problemStates.userId, userId))
+      .orderBy(problemStates.dueAt),
+    listSheetProblems({ sheetSlug, userId }),
+    db
+      .select({ reviewedAt: reviewLogs.reviewedAt })
+      .from(reviewLogs)
+      .where(
+        and(
+          eq(reviewLogs.userId, userId),
+          gte(reviewLogs.reviewedAt, new Date(now.getTime() - 7 * 86_400_000))
+        )
+      ),
+  ]);
+
+  const due = dueRows
+    .filter((r) => r.state.dueAt && new Date(r.state.dueAt) <= now)
+    .map((r) => ({
+      ...r,
+      retrievability: retrievability(r.state, { now }),
+    }))
+    // Most-forgotten first: the ones closest to slipping away are worth the
+    // budget before the ones still comfortably retained.
+    .sort((a, b) => (a.retrievability ?? 0) - (b.retrievability ?? 0));
+
+  const tracked = dueRows.filter((r) => r.state.state !== 'new');
+  const retentions = tracked
+    .map((r) => retrievability(r.state, { now }))
+    .filter((v) => v != null);
+
+  const meanRetention = retentions.length
+    ? retentions.reduce((a, b) => a + b, 0) / retentions.length
+    : null;
+
+  const upNext = sheetData.problems
+    .filter((p) => !p.state?.firstSolvedAt)
+    .slice(0, 5);
+
+  return {
+    due,
+    upNext,
+    meanRetention,
+    trackedCount: tracked.length,
+    reviewsLast7Days: recentReviews.length,
+    dueMinutes: due.reduce(
+      (n, r) => n + (r.problem.estimatedMinutes ?? 20),
+      0
+    ),
+  };
 }
 
 /** Counts for the sheet progress strip. */

@@ -7,6 +7,7 @@ const LINKS = [
   { href: '/problems', label: 'Problems' },
   { href: '/patterns', label: 'Patterns' },
   { href: '/analytics', label: 'Analytics' },
+  { href: '/settings', label: 'Settings' },
 ];
 
 export default function TopNav({ user }) {
